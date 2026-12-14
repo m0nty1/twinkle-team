@@ -106,7 +106,7 @@ function render(){
       L.insertAdjacentHTML('beforeend',h+'</div>');
     });
   });
-  $('#stats').innerHTML=`<div><b>${answered}/${units}</b>سؤال اتجاوب</div><div><b>${data.files.length}</b>صورة</div><div><b>${rows.length}</b>مرة حفظ</div>`;
+  $('#stats').innerHTML=`<div><b>${answered}/${units}</b>سؤال اتجاوب</div><div><b>${rows.reduce((n,r)=>n+(r.files||[]).length,0)}</b>صورة</div><div><b>${rows.length}</b>مرة حفظ</div>`;
   $('#only').innerHTML=Q.aymanOnly.map(x=>`<li>${esc(x)}</li>`).join('');
 }
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();}
