@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twinkle | إجابات علي</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--espresso:#241812;--gold:#c9a35a;--gold2:#e8cf96;--cream:#f6efe3;--paper:#fffdf9;--ink:#2a211b;--muted:#85735f;--line:#eadfcc;--ok:#2f8f5b;--bad:#b4483c}
+*{box-sizing:border-box}
+body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,Tahoma,sans-serif;background:var(--cream);color:var(--ink);line-height:1.6}
+header{background:var(--espresso);color:var(--cream);padding:18px 16px}
+header small{color:var(--gold2);letter-spacing:.25em;font-weight:600}
+header h1{margin:4px 0 0;font-size:22px}
+.wrap{max-width:900px;margin:0 auto;padding:14px 14px 80px}
+.login{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;max-width:420px;margin:30px auto}
+input{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #d9c9ad;border-radius:12px}
+button{background:var(--gold);color:var(--espresso);border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+button.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.err{color:var(--bad);font-size:14px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
+.stats div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:14px}
+.stats b{font-size:20px;display:block}
+h2{font-size:19px;margin:26px 0 6px}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.q h3{font-size:16px;margin:0 0 6px}
+.row{border-top:1px dashed var(--line);padding:8px 0}
+.row:first-of-type{border-top:0}
+.row .lbl{font-weight:600}
+.row.empty .lbl{color:var(--muted);font-weight:400}
+.kv{font-size:14.5px;margin:2px 0}
+.kv span{color:var(--muted)}
+.meta{font-size:12.5px;color:var(--muted)}
+.imgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.imgs a{display:block;width:84px;height:84px;border-radius:8px;overflow:hidden;background:#eee}
+.imgs img{width:100%;height:100%;object-fit:cover}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.only{background:#fff8ea;border:1px solid #f0dfb8;border-radius:14px;padding:12px 16px}
+.only li{margin:4px 0}
+.hide-empty .row.empty{display:none}
+</style>
+</head>
+<body>
+<header><small>TWINKLE</small><h1>إجابات علي (لأيمن بس)</h1></header>
+<div class="wrap">
+  <div class="login" id="login">
+    <p>اكتب كلمة السر:</p>
+    <input id="pin" type="password" autocomplete="current-password" dir="ltr">
+    <p style="margin-top:12px"><button id="go">افتح</button> <span class="err" id="err"></span></p>
+  </div>
+  <div id="out" style="display:none">
+    <div class="stats" id="stats"></div>
+    <div class="tools">
+      <button class="ghost" id="reload">تحديث</button>
+      <button class="ghost" id="toggle">إخفاء اللي لسه متجاوبش</button>
+      <button class="ghost" id="dlJson">تحميل كل الإجابات (JSON)</button>
+      <button class="ghost" id="dlCsv">تحميل Excel (CSV)</button>
+    </div>
+    <div id="list"></div>
+    <h2>أسئلة ليك انت بس (مش في صفحة علي)</h2>
+    <div class="only"><ol id="only"></ol></div>
+  </div>
+</div>
+<script src="questions.js"></script>
+<script>
+(function(){
+const FN='https://djzrqovgjdeetzmeyaun.supabase.co/functions/v1/ali-admin';
+const Q=window.TW_Q;const $=s=>document.querySelector(s);
+let data=null,pin=sessionStorage.getItem('tw_admin_pin')||'';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function load(){
+  $('#err').textContent='...';
+  try{
+    const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin})});
+    const j=await r.json();
+    if(!r.ok){$('#err').textContent=j.error==='locked'?'محاولات كتير، استنى ساعة':'كلمة السر غلط';sessionStorage.removeItem('tw_admin_pin');return;}
+    sessionStorage.setItem('tw_admin_pin',pin);data=j;$('#login').style.display='none';$('#out').style.display='block';render();
+  }catch(e){$('#err').textContent='مشكلة في الاتصال';}
+}
+function render(){
+  const rows=data.rows;const latest={},hist={};
+  rows.forEach(r=>{const k=r.qkey+'|'+(r.item||'_');(hist[k]=hist[k]||[]).push(r);latest[k]=r;});
+  let units=0,answered=0;const L=$('#list');L.innerHTML='';
+  Q.sections.forEach(sec=>{
+    L.insertAdjacentHTML('beforeend',`<h2>${sec.icon} ${esc(sec.title)}</h2>`);
+    sec.qs.forEach(q=>{
+      const labels={};q.fields.forEach(f=>labels[f.k]=f.label);
+      let h=`<div class="q"><h3>${esc(q.title)}</h3>`;
+      const its=q.items||[{id:'_',label:''}];
+      its.forEach(it=>{
+        const k=q.id+'|'+it.id;const list=q.multi?(hist[k]||[]):(latest[k]?[latest[k]]:[]);
+        if(!q.multi){units++;if(list.length)answered++;}
+        h+=`<div class="row${list.length?'':' empty'}">`;
+        if(it.label)h+=`<div class="lbl">${esc(it.label)}${it.sub?` <span class="meta">· ${esc(it.sub)}</span>`:''}</div>`;
+        if(!list.length)h+=`<div class="meta">لسه متجاوبش</div>`;
+        list.forEach(r=>{
+          Object.entries(r.answer||{}).forEach(([kk,v])=>{if(kk.startsWith('_'))return;if(Array.isArray(v))v=v.join('، ');if(String(v).trim()==='')return;h+=`<div class="kv"><span>${esc(labels[kk]||kk)}:</span> ${esc(v)}</div>`;});
+          const allFiles=(q.multi?r.files:(hist[k]||[]).flatMap(x=>x.files||[]));
+          if(allFiles.length)h+=`<div class="imgs">${allFiles.map(p=>data.urls[p]?`<a href="${data.urls[p]}" target="_blank" rel="noopener"><img loading="lazy" src="${data.urls[p]}"></a>`:'').join('')}</div>`;
+          const n=(hist[k]||[]).length;
+          h+=`<div class="meta">${esc(r.who||'')} · ${new Date(r.created_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})}${!q.multi&&n>1?` · اتعدّل ${n-1} مرة`:''}</div>`;
+        });
+        h+='</div>';
+      });
+      L.insertAdjacentHTML('beforeend',h+'</div>');
+    });
+  });
+  $('#stats').innerHTML=`<div><b>${answered}/${units}</b>سؤال اتجاوب</div><div><b>${data.files.length}</b>صورة</div><div><b>${rows.length}</b>مرة حفظ</div>`;
+  $('#only').innerHTML=Q.aymanOnly.map(x=>`<li>${esc(x)}</li>`).join('');
+}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();}
+$('#go').onclick=()=>{pin=$('#pin').value.trim().toLowerCase();load();};
+$('#pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click();});
+$('#reload').onclick=load;
+$('#toggle').onclick=()=>document.body.classList.toggle('hide-empty');
+$('#dlJson').onclick=()=>dl('twinkle-ali-answers.json',JSON.stringify(data.rows,null,2),'application/json');
+$('#dlCsv').onclick=()=>{const c=s=>'"'+String(s??'').replace(/"/g,'""')+'"';const lines=[['وقت','سؤال','بند','إجابة','صور','مين'].map(c).join(',')];data.rows.forEach(r=>lines.push([r.created_at,r.qkey,(r.answer&&r.answer._label)||r.item||'',JSON.stringify(r.answer),(r.files||[]).length,r.who].map(c).join(',')));dl('twinkle-ali-answers.csv','﻿'+lines.join('\n'),'text/csv');};
+if(pin)load();
+})();
+</script>
+</body>
+</html>
